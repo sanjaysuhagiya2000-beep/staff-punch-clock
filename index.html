@@ -139,6 +139,34 @@
     background:#ffffff; color:#1c1a15;
   }
 
+  /* Manager (PIN) editing */
+  .manager{ display:none; margin:6px 0 4px; border-top:1px solid #d8d3c4; padding-top:14px; }
+  .manager.show{ display:block; }
+  .manager h3{ font-size:18px; margin:0 0 10px; }
+  .frow{ margin:0 0 12px; }
+  .frow label{ display:block; font-size:14px; font-weight:700; color:#5c574c; margin:0 0 5px; }
+  select.field{
+    font-size:18px; padding:10px; min-height:50px;
+    border:1px solid #d8d3c4; border-radius:8px; background:#ffffff; color:#1c1a15;
+    margin:0 6px 6px 0; max-width:100%;
+  }
+  .quickrow{ margin:0 0 8px; }
+  .quickbtn{
+    background:#eceae2; border:1px solid #d8d3c4; border-radius:8px;
+    font-size:15px; font-weight:700; padding:8px 14px; min-height:44px; margin:0 8px 4px 0;
+  }
+  .sheet.left{ text-align:left; }
+  .pin-dots{ font-size:30px; letter-spacing:12px; margin:4px 0 10px; min-height:40px; }
+  .pinpad{ overflow:hidden; max-width:288px; margin:0 auto; }
+  .pinkey{
+    float:left; width:31%; margin:0 3.5% 10px 0;
+    font-size:26px; font-weight:800; padding:14px 0; min-height:62px;
+    border-radius:12px; border:1px solid #d8d3c4; background:#eceae2; color:#1c1a15;
+  }
+  .pinkey.last{ margin-right:0; }
+  .pinkey.small{ font-size:16px; }
+  .pin-err{ color:#b3372a; font-weight:700; font-size:15px; min-height:20px; margin:0 0 8px; }
+
   /* Confirm overlay */
   .overlay{
     display:none; position:fixed; top:0; left:0; right:0; bottom:0; z-index:50;
@@ -197,6 +225,10 @@
     .staff.is-in{ border-color:#3cb371; }
     .done-flash .tick{ color:#3cb371; }
     .csv-fallback textarea{ background:#2c2d26; color:#f2efe6; border-color:#45463c; }
+    .manager{ border-top-color:#45463c; }
+    .frow label{ color:#b8b3a4; }
+    select.field{ background:#2c2d26; color:#f2efe6; border-color:#45463c; }
+    .pinkey,.quickbtn{ background:#2c2d26; color:#f2efe6; border-color:#45463c; }
   }
 </style>
 </head>
@@ -231,7 +263,45 @@
   <!-- Punch log -->
   <div class="section">
     <h2>Punch list</h2>
-    <p class="sub">Every tap on this tablet, newest first. Wrong tap? Use Fix to remove it.</p>
+    <p class="sub">Every tap on this tablet, newest first. Adding or fixing hours is for Sanjay only &mdash; tap Edit hours and enter the PIN.</p>
+    <div>
+      <button class="btn btn-ghost" id="btnEditHours" type="button">Edit hours (PIN)</button>
+    </div>
+    <div class="manager" id="managerBox">
+      <h3>Add a missed punch</h3>
+      <div class="frow">
+        <label for="addName">Who, and in or out</label>
+        <select class="field" id="addName"></select>
+        <select class="field" id="addType">
+          <option value="in">Punch IN</option>
+          <option value="out">Punch OUT</option>
+        </select>
+      </div>
+      <div class="frow">
+        <label>Day</label>
+        <div class="quickrow">
+          <button class="quickbtn" id="addToday" type="button">Today</button>
+          <button class="quickbtn" id="addYesterday" type="button">Yesterday</button>
+        </div>
+        <select class="field" id="addMonth"></select>
+        <select class="field" id="addDay"></select>
+        <select class="field" id="addYear"></select>
+      </div>
+      <div class="frow">
+        <label>Time</label>
+        <select class="field" id="addHour"></select>
+        <select class="field" id="addMin"></select>
+        <select class="field" id="addAmpm">
+          <option value="am">a.m.</option>
+          <option value="pm">p.m.</option>
+        </select>
+      </div>
+      <div>
+        <button class="btn btn-primary" id="btnAddPunch" type="button">Add this punch</button>
+        <button class="btn btn-ghost" id="btnLock" type="button">Lock editing</button>
+      </div>
+      <p class="sub" style="margin:10px 0 0;">To fix a punch that is already listed, use its Edit button in the list below. Editing stays unlocked until you tap Lock editing.</p>
+    </div>
     <div id="logBox"><p class="empty">No punches yet.</p></div>
   </div>
 
@@ -283,6 +353,68 @@
       <button class="bigbtn go-out" id="clearYes" type="button">Yes, clear everything</button>
       <button class="cancelbtn" id="clearNo" type="button">Keep the list</button>
     </div>
+  </div>
+</div>
+
+<!-- PIN sheet -->
+<div class="overlay" id="pinOverlay">
+  <div class="sheet">
+    <div>
+      <p class="pname small">Enter PIN</p>
+      <p class="pstatus">Only Sanjay can add or fix hours.</p>
+      <div class="pin-dots" id="pinDots"></div>
+      <p class="pin-err" id="pinErr"></p>
+      <div class="pinpad" id="pinPad">
+        <button type="button" class="pinkey" data-digit="1">1</button>
+        <button type="button" class="pinkey" data-digit="2">2</button>
+        <button type="button" class="pinkey last" data-digit="3">3</button>
+        <button type="button" class="pinkey" data-digit="4">4</button>
+        <button type="button" class="pinkey" data-digit="5">5</button>
+        <button type="button" class="pinkey last" data-digit="6">6</button>
+        <button type="button" class="pinkey" data-digit="7">7</button>
+        <button type="button" class="pinkey" data-digit="8">8</button>
+        <button type="button" class="pinkey last" data-digit="9">9</button>
+        <button type="button" class="pinkey small" id="pinClear">Clear</button>
+        <button type="button" class="pinkey" data-digit="0">0</button>
+        <button type="button" class="pinkey small last" id="pinBack">Del</button>
+      </div>
+      <button class="cancelbtn" id="pinCancel" type="button">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit punch sheet -->
+<div class="overlay" id="editOverlay">
+  <div class="sheet left">
+    <p class="pname small" id="edTitle">Fix punch</p>
+    <div class="frow">
+      <label for="edType">In or out</label>
+      <select class="field" id="edType">
+        <option value="in">Punch IN</option>
+        <option value="out">Punch OUT</option>
+      </select>
+    </div>
+    <div class="frow">
+      <label>Day</label>
+      <div class="quickrow">
+        <button class="quickbtn" id="edToday" type="button">Today</button>
+        <button class="quickbtn" id="edYesterday" type="button">Yesterday</button>
+      </div>
+      <select class="field" id="edMonth"></select>
+      <select class="field" id="edDay"></select>
+      <select class="field" id="edYear"></select>
+    </div>
+    <div class="frow">
+      <label>Time</label>
+      <select class="field" id="edHour"></select>
+      <select class="field" id="edMin"></select>
+      <select class="field" id="edAmpm">
+        <option value="am">a.m.</option>
+        <option value="pm">p.m.</option>
+      </select>
+    </div>
+    <button class="bigbtn go-in" id="edSave" type="button">Save changes</button>
+    <button class="cancelbtn" id="edCancel" type="button">Cancel</button>
   </div>
 </div>
 
@@ -350,6 +482,16 @@
     var h = Math.floor(mins / 60), m = mins % 60;
     return h + "h " + pad2(m) + "m";
   }
+  function wpgToTs(y, mo, d, h, mi){ /* Winnipeg wall-clock time -> epoch ms */
+    var local = Date.UTC(y, mo, d, h, mi, 0);
+    var ts = local + 6 * 3600000; /* first guess: CST (UTC-6) */
+    for(var i = 0; i < 2; i++){
+      var yr = new Date(ts).getUTCFullYear();
+      var off = (ts >= dstStartUTC(yr) && ts < dstEndUTC(yr)) ? -5 : -6;
+      ts = local - off * 3600000;
+    }
+    return ts;
+  }
 
   /* ---------- storage (same key and shape as before) ---------- */
   function loadPunches(){
@@ -403,6 +545,15 @@
   var clearOverlay = document.getElementById("clearOverlay");
   var toast = document.getElementById("toast");
   var toastTimer = null;
+  var managerBox = document.getElementById("managerBox");
+  var editHoursBtn = document.getElementById("btnEditHours");
+  var pinOverlay = document.getElementById("pinOverlay");
+  var editOverlay = document.getElementById("editOverlay");
+  var PIN_HASH = 2085843619; /* hash of Sanjay's edit-hours PIN — the digits are not written in this page */
+  var unlocked = false; /* manager mode: in-memory only, never saved */
+  var pinEntry = "";
+  var pinSuccess = null; /* runs once, right after a correct PIN */
+  var editIdx = -1;
 
   function onTap(el, fn){
     if(el.addEventListener){ el.addEventListener("click", fn, false); }
@@ -489,6 +640,7 @@
       for(var j = punches.length - 1; j >= 0; j--){
         var p = punches[j];
         lh += '<div class="logrow' + (j === punches.length - 1 ? " first" : "") + '">'
+          + (unlocked ? '<button type="button" class="del" data-eidx="' + j + '">Edit</button>' : '')
           + '<button type="button" class="del" data-idx="' + j + '">Fix</button>'
           + '<span class="tag ' + p.type + '">' + (p.type === "in" ? "IN" : "OUT") + '</span> '
           + '<span class="who">' + p.name + '</span> '
@@ -498,7 +650,19 @@
       logBox.innerHTML = lh;
       var dels = logBox.getElementsByTagName("button");
       for(var k = 0; k < dels.length; k++){
-        onTap(dels[k], function(){ askDelete(parseInt(this.getAttribute("data-idx"), 10)); });
+        (function(btn){
+          var ei = btn.getAttribute("data-eidx");
+          if(ei !== null && ei !== ""){
+            onTap(btn, function(){ openEdit(parseInt(ei, 10)); });
+          }else{
+            var di = btn.getAttribute("data-idx");
+            onTap(btn, function(){
+              var idx = parseInt(di, 10);
+              if(unlocked){ askDelete(idx); }
+              else{ openPin(function(){ askDelete(idx); }); }
+            });
+          }
+        })(dels[k]);
       }
     }
 
@@ -534,6 +698,10 @@
       }
       totalsBox.innerHTML = th;
     }
+
+    /* Manager (PIN) editing UI */
+    managerBox.className = "manager" + (unlocked ? " show" : "");
+    editHoursBtn.textContent = unlocked ? "Editing unlocked \u2014 tap to lock" : "Edit hours (PIN)";
   }
 
   /* ---------- punch flow ---------- */
@@ -711,6 +879,181 @@
       navigator.clipboard.writeText(text).then(done, fallback);
     }else{ fallback(); }
   });
+
+  /* ---------- manager mode: PIN, add a punch, fix a punch ---------- */
+  function drawPinDots(){
+    var s = "";
+    for(var i = 0; i < 4; i++){ s += (i < pinEntry.length) ? "\u25CF" : "\u25CB"; }
+    document.getElementById("pinDots").textContent = s;
+  }
+  function openPin(afterFn){
+    pinSuccess = afterFn || null;
+    pinEntry = "";
+    document.getElementById("pinErr").textContent = "";
+    drawPinDots();
+    pinOverlay.className = "overlay show";
+  }
+  function closePin(){ pinOverlay.className = "overlay"; pinSuccess = null; pinEntry = ""; }
+  function pinHash(s){ /* djb2-xor hash, so the PIN itself never sits in the page */
+    var h = 5381;
+    for(var i = 0; i < s.length; i++){ h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; }
+    return h;
+  }
+  function pinPress(d){
+    if(pinEntry.length >= 4) return;
+    pinEntry += d;
+    drawPinDots();
+    if(pinEntry.length === 4){
+      if(pinHash(pinEntry) === PIN_HASH){
+        var fn = pinSuccess;
+        closePin();
+        unlocked = true;
+        render();
+        showToast("Editing unlocked. Remember to lock when you finish.");
+        if(fn) fn();
+      }else{
+        document.getElementById("pinErr").textContent = "Wrong PIN \u2014 try again.";
+        pinEntry = "";
+        setTimeout(drawPinDots, 400);
+      }
+    }
+  }
+  onTap(document.getElementById("pinClear"), function(){ pinEntry = ""; drawPinDots(); });
+  onTap(document.getElementById("pinBack"), function(){ pinEntry = pinEntry.slice(0, pinEntry.length - 1); drawPinDots(); });
+  onTap(document.getElementById("pinCancel"), closePin);
+  onTap(pinOverlay, function(e){ if(e.target === pinOverlay) closePin(); });
+
+  onTap(editHoursBtn, function(){
+    if(unlocked){ unlocked = false; render(); showToast("Editing locked."); return; }
+    openPin(function(){ setDateTime("add", nowMs()); });
+  });
+  onTap(document.getElementById("btnLock"), function(){
+    unlocked = false;
+    render();
+    showToast("Editing locked.");
+  });
+
+  /* Date/time pickers (selects, so they work on the old tablet browser) */
+  function daysInMonth(y, m){ return new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); }
+  function buildOptions(el, items, val){
+    var html = "";
+    for(var i = 0; i < items.length; i++){
+      html += '<option value="' + items[i][0] + '"' + (String(items[i][0]) === String(val) ? ' selected="selected"' : "") + '>' + items[i][1] + '</option>';
+    }
+    el.innerHTML = html;
+    el.value = String(val);
+  }
+  function rebuildDays(prefix){
+    var mo = parseInt(document.getElementById(prefix + "Month").value, 10);
+    var yr = parseInt(document.getElementById(prefix + "Year").value, 10);
+    var dayEl = document.getElementById(prefix + "Day");
+    var cur = parseInt(dayEl.value, 10) || 1;
+    var n = daysInMonth(yr, mo);
+    if(cur > n) cur = n;
+    var it = [];
+    for(var i = 1; i <= n; i++) it.push([i, i]);
+    buildOptions(dayEl, it, cur);
+  }
+  function setupDT(prefix){
+    var nowP = wpg(nowMs());
+    var months = [], years = [], hours = [], mins = [], i;
+    for(i = 0; i < 12; i++) months.push([i, MONTHS[i]]);
+    for(i = nowP.year - 1; i <= nowP.year; i++) years.push([i, i]);
+    for(i = 1; i <= 12; i++) hours.push([i, i]);
+    for(i = 0; i < 60; i++) mins.push([i, pad2(i)]);
+    buildOptions(document.getElementById(prefix + "Month"), months, nowP.month);
+    buildOptions(document.getElementById(prefix + "Year"), years, nowP.year);
+    buildOptions(document.getElementById(prefix + "Hour"), hours, 12);
+    buildOptions(document.getElementById(prefix + "Min"), mins, 0);
+    rebuildDays(prefix);
+    var changed = function(){ rebuildDays(prefix); };
+    var moEl = document.getElementById(prefix + "Month");
+    var yrEl = document.getElementById(prefix + "Year");
+    if(moEl.addEventListener){ moEl.addEventListener("change", changed, false); yrEl.addEventListener("change", changed, false); }
+  }
+  function setDateOnly(prefix, ts){
+    var p = wpg(ts);
+    document.getElementById(prefix + "Month").value = String(p.month);
+    document.getElementById(prefix + "Year").value = String(p.year);
+    rebuildDays(prefix);
+    document.getElementById(prefix + "Day").value = String(p.day);
+  }
+  function setDateTime(prefix, ts){
+    setDateOnly(prefix, ts);
+    var p = wpg(ts);
+    var h = p.hour % 12; if(h === 0) h = 12;
+    document.getElementById(prefix + "Hour").value = String(h);
+    document.getElementById(prefix + "Min").value = String(p.min);
+    document.getElementById(prefix + "Ampm").value = (p.hour >= 12) ? "pm" : "am";
+  }
+  function getDateTimeTs(prefix){
+    var y = parseInt(document.getElementById(prefix + "Year").value, 10);
+    var mo = parseInt(document.getElementById(prefix + "Month").value, 10);
+    var d = parseInt(document.getElementById(prefix + "Day").value, 10);
+    var h = parseInt(document.getElementById(prefix + "Hour").value, 10) % 12;
+    if(document.getElementById(prefix + "Ampm").value === "pm") h += 12;
+    var mi = parseInt(document.getElementById(prefix + "Min").value, 10);
+    return wpgToTs(y, mo, d, h, mi);
+  }
+
+  /* Add a missed punch (any day the pickers can show, incl. yesterday) */
+  onTap(document.getElementById("btnAddPunch"), function(){
+    if(!unlocked) return;
+    var name = document.getElementById("addName").value;
+    var type = document.getElementById("addType").value;
+    var ts = getDateTimeTs("add");
+    punches.push({name: name, type: type, ts: ts});
+    punches.sort(function(a, b){ return a.ts - b.ts; });
+    var saved = savePunches();
+    render();
+    showToast("Added: " + name + " " + type.toUpperCase() + " \u2014 " + fmtDay(ts) + " " + fmtTime(ts) + (saved ? "" : " \u2014 warning: could not save on this tablet, tell Sanjay"));
+  });
+  onTap(document.getElementById("addToday"), function(){ setDateOnly("add", nowMs()); });
+  onTap(document.getElementById("addYesterday"), function(){ setDateOnly("add", nowMs() - 86400000); });
+  onTap(document.getElementById("edToday"), function(){ setDateOnly("ed", nowMs()); });
+  onTap(document.getElementById("edYesterday"), function(){ setDateOnly("ed", nowMs() - 86400000); });
+
+  /* Fix an existing punch: type, day and time */
+  function openEdit(idx){
+    var p = punches[idx];
+    if(!p) return;
+    editIdx = idx;
+    document.getElementById("edTitle").textContent = "Fix punch \u2014 " + p.name;
+    document.getElementById("edType").value = p.type;
+    setDateTime("ed", p.ts);
+    editOverlay.className = "overlay show";
+  }
+  function closeEdit(){ editIdx = -1; editOverlay.className = "overlay"; }
+  onTap(document.getElementById("edSave"), function(){
+    if(editIdx < 0 || !punches[editIdx]){ closeEdit(); return; }
+    var name = punches[editIdx].name;
+    punches[editIdx].type = document.getElementById("edType").value;
+    punches[editIdx].ts = getDateTimeTs("ed");
+    punches.sort(function(a, b){ return a.ts - b.ts; });
+    var saved = savePunches();
+    closeEdit();
+    render();
+    showToast("Punch fixed for " + name + (saved ? "." : " \u2014 warning: could not save on this tablet, tell Sanjay"));
+  });
+  onTap(document.getElementById("edCancel"), closeEdit);
+  onTap(editOverlay, function(e){ if(e.target === editOverlay) closeEdit(); });
+
+  /* Manager init: staff picker, date/time pickers, PIN pad keys */
+  (function initManager(){
+    var nameItems = [];
+    for(var i = 0; i < STAFF.length; i++) nameItems.push([STAFF[i], STAFF[i]]);
+    buildOptions(document.getElementById("addName"), nameItems, STAFF[0]);
+    setupDT("add");
+    setupDT("ed");
+    setDateTime("add", nowMs());
+    var keys = document.getElementById("pinPad").getElementsByTagName("button");
+    for(var k = 0; k < keys.length; k++){
+      (function(btn){
+        var dg = btn.getAttribute("data-digit");
+        if(dg !== null && dg !== ""){ onTap(btn, function(){ pinPress(dg); }); }
+      })(keys[k]);
+    }
+  })();
 
   /* ---------- clear ---------- */
   onTap(document.getElementById("btnClear"), function(){
