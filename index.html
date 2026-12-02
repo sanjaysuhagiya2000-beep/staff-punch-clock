@@ -105,6 +105,51 @@
   .staff.is-in{ background:#14532d; border-color:#0f4023; color:#ffffff; }
   .staff.is-in .detail{ color:#c9e7d4; }
 
+  /* Landscape (the tablet sits sideways): use the full width.
+     4 tiles across in 2 rows, so each tap target is much taller
+     than the 3-across layout, and clock + hint + both rows still
+     fit inside the screen height with nothing else on screen.
+     These rules come after the base tile rules so they win. */
+  @media (orientation:landscape) and (min-width:760px){
+    .wrap{ max-width:1600px; padding:10px 12px 32px; }
+    .screen1{ min-height:calc(100vh - 10px); }
+    .clockbar{ padding:10px 16px; }
+    .clock-time{ font-size:40px; }
+    .clock-time .sec{ font-size:22px; }
+    .clock-meta{ margin-top:2px; }
+    .clock-date{ font-size:18px; }
+    .in-now .n{ font-size:28px; }
+    .howto{ margin:10px 2px 8px; font-size:16px; }
+    .staff{
+      width:23.5%; margin:0 2% 10px 0;
+      padding:18px 14px 14px;
+      min-height:150px;
+      min-height:calc((100vh - 176px) / 2);
+    }
+    .staff.alt{ margin-right:2%; }
+    .staff.alt3{ margin-right:2%; }
+    .staff.alt4{ margin-right:0; }
+    .staff.lastwide{ width:23.5%; margin-right:2%; }
+    .staff .name{ font-size:36px; }
+    .staff .detail{ font-size:15px; }
+  }
+  /* Short landscape screens (small tablet held sideways): trim the
+     clock bar and hint line so both tile rows still fit. */
+  @media (orientation:landscape) and (max-height:540px){
+    .clockbar{ padding:8px 14px; }
+    .clock-time{ font-size:32px; }
+    .clock-time .sec{ font-size:18px; }
+    .clock-date{ font-size:16px; }
+    .clock-sub{ font-size:12px; }
+    .in-now .n{ font-size:24px; }
+    .howto{ margin:8px 2px 6px; font-size:14px; }
+    .howto span{ font-size:13px; }
+    .staff{ padding:12px 12px 10px; }
+    .staff .name{ font-size:28px; }
+    .staff .detail{ font-size:13px; margin-top:4px; }
+    .pill{ top:12px; right:10px; font-size:12px; padding:4px 8px; }
+  }
+
   /* Sections */
   .section{
     background:#ffffff;
@@ -655,6 +700,7 @@
       var cls = "staff" + (inside ? " is-in" : "");
       if(i % 2 === 1) cls += " alt";
       if(i % 3 === 2) cls += " alt3";
+      if(i % 4 === 3) cls += " alt4";
       if(i === STAFF.length - 1) cls += " lastwide";
       html += '<button type="button" class="' + cls + '" data-name="' + name + '">'
         + '<span class="pill ' + (inside ? "in" : "out") + '">' + (inside ? "IN" : "OUT") + '</span>'
