@@ -21,6 +21,11 @@
   button:focus, a:focus{ outline:3px solid #1a6fd4; outline-offset:2px; }
   .wrap{ max-width:980px; margin:0 auto; padding:14px 14px 40px; }
 
+  /* First screen: clock + name tiles fill the whole screen height.
+     Everything else (hours, punch list, export) starts below the fold,
+     so it only appears when someone scrolls down. */
+  .screen1{ min-height:560px; min-height:calc(100vh - 14px); }
+
   /* Clock bar */
   .clockbar{
     background:#ffffff;
@@ -50,26 +55,50 @@
     border:2px solid #d8d3c4;
     border-radius:16px;
     box-shadow:0 2px 10px rgba(28,26,21,.10);
-    padding:16px 14px 14px;
+    padding:22px 18px 18px;
     text-align:left;
+    /* Big tap targets: 4 rows of 2 fill the rest of the first screen
+       (screen height minus clock bar, hint line and gaps). */
     min-height:118px;
+    min-height:calc((100vh - 228px) / 4);
     position:relative;
   }
   .staff.alt{ margin-right:0; }
   @media (min-width:760px){
-    .staff{ width:32%; margin-right:2%; }
+    /* 3 rows of 3 on the wide tablet screen. */
+    .staff{ width:32%; margin-right:2%; min-height:150px; min-height:calc((100vh - 216px) / 3); }
     .staff.alt{ margin-right:2%; }
     .staff.alt3{ margin-right:0; }
   }
-  @media (max-width:380px){
-    .staff{ width:100%; margin-right:0; }
+  @media (max-width:320px){
+    .staff{ width:100%; margin-right:0; min-height:104px; }
   }
-  .staff .name{ font-size:27px; font-weight:800; line-height:1.15; display:block; padding-right:64px; }
-  .staff .detail{ font-size:14px; color:#5c574c; display:block; margin-top:5px; }
+  /* Narrow screens: compact the clock bar and hint line so all 4 tile
+     rows still fit inside the first screen height. */
+  @media (max-width:759px){
+    .clockbar{ padding:10px 12px; }
+    .clock-time{ font-size:34px; }
+    .clock-time .sec{ font-size:18px; }
+    .clock-meta{ margin-left:12px; margin-top:2px; min-width:0; }
+    .clock-date{ font-size:16px; }
+    .clock-sub{ font-size:12px; }
+    .in-now .n{ font-size:22px; }
+    .in-now .lbl{ font-size:11px; }
+    .howto{ font-size:14px; margin:10px 2px 8px; }
+    .howto span{ font-size:13px; }
+    .staff{ padding:14px 10px 12px; min-height:120px; min-height:calc((100vh - 196px) / 4); }
+    .staff .name{ font-size:25px; padding-right:46px; }
+    .staff .detail{ font-size:13px; margin-top:5px; }
+    .pill{ top:12px; right:10px; font-size:12px; padding:4px 8px; }
+  }
+  /* The last tile sits alone in its row, so it spans the full width. */
+  .staff.lastwide{ width:100%; margin-right:0; }
+  .staff .name{ font-size:34px; font-weight:800; line-height:1.15; display:block; padding-right:70px; }
+  .staff .detail{ font-size:16px; color:#5c574c; display:block; margin-top:7px; }
   .pill{
-    position:absolute; top:14px; right:12px;
-    font-size:13px; font-weight:800; letter-spacing:.05em;
-    padding:5px 10px; border-radius:999px;
+    position:absolute; top:16px; right:14px;
+    font-size:15px; font-weight:800; letter-spacing:.05em;
+    padding:7px 13px; border-radius:999px;
   }
   .pill.in{ background:#e2f2e7; color:#0f5533; }
   .pill.out{ background:#eceae2; color:#5c574c; }
@@ -237,6 +266,9 @@
 <body>
 <div class="wrap">
 
+  <!-- First screen: clock + big name tiles only. Everything else is below, on scroll. -->
+  <div class="screen1">
+
   <!-- Live clock -->
   <div class="clockbar">
     <div class="clock-time"><span id="clockTime">--:--</span><span class="sec" id="clockSec"></span></div>
@@ -254,6 +286,8 @@
 
   <!-- Staff buttons -->
   <div class="grid" id="staffGrid"></div>
+
+  </div><!-- /screen1 -->
 
   <!-- Today totals -->
   <div class="section">
@@ -621,6 +655,7 @@
       var cls = "staff" + (inside ? " is-in" : "");
       if(i % 2 === 1) cls += " alt";
       if(i % 3 === 2) cls += " alt3";
+      if(i === STAFF.length - 1) cls += " lastwide";
       html += '<button type="button" class="' + cls + '" data-name="' + name + '">'
         + '<span class="pill ' + (inside ? "in" : "out") + '">' + (inside ? "IN" : "OUT") + '</span>'
         + '<span class="name">' + name + '</span>'
