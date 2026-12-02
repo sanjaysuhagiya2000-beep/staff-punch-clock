@@ -250,7 +250,7 @@
     </div>
   </div>
 
-  <p class="howto">Tap your name to punch in or out. <span>Dark green = you are punched in.</span></p>
+  <p class="howto">Tap your name once &mdash; that&rsquo;s it, you are punched in or out. <span>Dark green = you are punched in.</span></p>
 
   <!-- Staff buttons -->
   <div class="grid" id="staffGrid"></div>
@@ -630,7 +630,7 @@
     grid.innerHTML = html;
     var btns = grid.getElementsByTagName("button");
     for(var b = 0; b < btns.length; b++){
-      onTap(btns[b], function(){ openSheet(this.getAttribute("data-name")); });
+      onTap(btns[b], function(){ quickPunch(this.getAttribute("data-name")); });
     }
     inCount.textContent = countIn;
 
@@ -707,6 +707,25 @@
   }
 
   /* ---------- punch flow ---------- */
+  /* One tap on a name = the punch is recorded straight away, no confirm step.
+     A brief done message shows what was recorded, then closes itself. */
+  var doneTimer = null;
+  function quickPunch(name){
+    var type = isIn(name) ? "out" : "in";
+    var ts = nowMs();
+    punches.push({name: name, type: type, ts: ts});
+    var saved = savePunches();
+    render();
+    document.getElementById("confirmView").style.display = "none";
+    var dv = document.getElementById("doneView");
+    dv.style.display = "block";
+    document.getElementById("doneMsg").textContent = name + " \u2014 punched " + type.toUpperCase();
+    document.getElementById("doneSub").textContent = fmtDay(ts) + " \u00b7 " + fmtTime(ts) + " (Winnipeg)" + (saved ? "" : " \u2014 warning: this tablet could not save it, tell Sanjay");
+    overlay.className = "overlay show";
+    if(!saved) showToast("Warning: this punch could not be saved on the tablet. Please tell Sanjay.");
+    if(doneTimer) clearTimeout(doneTimer);
+    doneTimer = setTimeout(closeSheet, 2200);
+  }
   function openSheet(name){
     sheetMode = "punch";
     selected = name;
