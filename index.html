@@ -508,7 +508,7 @@
 (function(){
   "use strict";
 
-  var STAFF = ["Hassan","Jay","Pooja","Zafor","Gill","Pannu","Karishma"];
+  var STAFF = ["Hassan","Jay","Pooja","Zafor","Gill","Pannu","Karishma","Sanjay"];
   var STORAGE_KEY = "staff-punch-clock-punches-v1";
   var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   var DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
@@ -701,7 +701,10 @@
       if(i % 2 === 1) cls += " alt";
       if(i % 3 === 2) cls += " alt3";
       if(i % 4 === 3) cls += " alt4";
-      if(i === STAFF.length - 1) cls += " lastwide";
+      /* Only when the count is odd does the last tile sit alone in its
+         row and span the full width; with an even count the tiles pair
+         up evenly and the last one keeps its normal width. */
+      if(i === STAFF.length - 1 && STAFF.length % 2 === 1) cls += " lastwide";
       html += '<button type="button" class="' + cls + '" data-name="' + name + '">'
         + '<span class="pill ' + (inside ? "in" : "out") + '">' + (inside ? "IN" : "OUT") + '</span>'
         + '<span class="name">' + name + '</span>'
