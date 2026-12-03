@@ -186,6 +186,38 @@
   .totrow .hrs{ float:right; font-weight:800; white-space:nowrap; }
   .totrow .open-note{ color:#9a6a00; font-weight:600; font-size:14px; }
 
+  /* Monthly totals — auto-calculated */
+  .month-live{
+    display:inline-block; vertical-align:middle;
+    background:#e2f2e7; color:#0f5533;
+    font-size:12px; font-weight:800; letter-spacing:.03em;
+    padding:5px 10px; border-radius:999px; margin-left:6px; white-space:nowrap;
+  }
+  .month-controls{ overflow:hidden; margin:0 0 6px; }
+  .month-controls label{ display:block; font-size:13px; font-weight:700; color:#5c574c; text-transform:uppercase; letter-spacing:.05em; margin:0 0 6px; }
+  select.month-select{
+    font-size:19px; font-weight:700; padding:10px 12px; min-height:52px;
+    border:1px solid #d8d3c4; border-radius:10px; background:#ffffff; color:#1c1a15;
+    max-width:100%; margin:0 8px 8px 0;
+  }
+  .month-this-btn{
+    background:#eceae2; border:1px solid #d8d3c4; border-radius:10px;
+    font-size:15px; font-weight:700; padding:10px 14px; min-height:52px; vertical-align:top;
+  }
+  .mtotrow{ padding:12px 0; border-top:1px solid #d8d3c4; overflow:hidden; }
+  .mtotrow.first{ border-top:none; }
+  .mtotrow .mname{ font-size:19px; font-weight:800; display:block; line-height:1.2; }
+  .mtotrow .mmeta{ font-size:14px; color:#5c574c; display:block; margin-top:2px; }
+  .mtotrow .mhrs{ float:right; font-size:22px; font-weight:800; white-space:nowrap; line-height:1.2; text-align:right; }
+  .mtotrow .mhrs small{ display:block; font-size:12px; font-weight:700; color:#5c574c; letter-spacing:.04em; text-transform:uppercase; margin-top:2px; }
+  .month-grand{
+    background:#14532d; color:#ffffff; border-radius:12px;
+    padding:14px 16px; margin-top:14px; overflow:hidden;
+  }
+  .month-grand .glabel{ font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#c9e7d4; }
+  .month-grand .ghrs{ font-size:28px; font-weight:800; line-height:1.15; }
+  .month-grand .gmeta{ font-size:14px; color:#c9e7d4; margin-top:2px; }
+
   /* Export */
   .btn{
     display:inline-block;
@@ -301,6 +333,12 @@
     .staff.is-in .detail{ color:#c9e7d4; }
     .done-flash .tick{ color:#3cb371; }
     .csv-fallback textarea{ background:#2c2d26; color:#f2efe6; border-color:#45463c; }
+    .month-live{ background:#1e3a2a; color:#7ed6a5; }
+    select.month-select{ background:#2c2d26; color:#f2efe6; border-color:#45463c; }
+    .month-this-btn{ background:#2c2d26; color:#f2efe6; border-color:#45463c; }
+    .mtotrow{ border-top-color:#45463c; }
+    .mtotrow .mmeta,.mtotrow .mhrs small{ color:#b8b3a4; }
+    .month-controls label{ color:#b8b3a4; }
     .manager{ border-top-color:#45463c; }
     .frow label{ color:#b8b3a4; }
     select.field{ background:#2c2d26; color:#f2efe6; border-color:#45463c; }
@@ -333,6 +371,20 @@
   <div class="grid" id="staffGrid"></div>
 
   </div><!-- /screen1 -->
+
+  <!-- Monthly totals — calculated by the page itself -->
+  <div class="section" id="monthSection">
+    <h2>Monthly totals <span class="month-live">&#9679; AUTO — UPDATES BY ITSELF</span></h2>
+    <p class="sub">You do not need to export a file to see the totals. The page adds them up by itself, for each person, from the punches on this tablet — and updates the moment someone punches out.</p>
+    <div class="month-controls">
+      <label for="monthSelect">Showing totals for</label>
+      <select class="month-select" id="monthSelect"></select>
+      <button class="month-this-btn" id="btnThisMonth" type="button">This month</button>
+    </div>
+    <div id="monthTotalsBox"><p class="empty">No completed shifts in this month yet. Totals appear here once someone punches out.</p></div>
+    <div id="monthGrandBox"></div>
+    <p class="sub" style="margin:12px 0 0;">How it counts: original counting — a shift that runs past midnight counts in full on the day (and month) it started. If someone is still punched in, their finished hours are counted and the open shift is noted below their name; it is added as soon as they punch out.</p>
+  </div>
 
   <!-- Today totals -->
   <div class="section">
@@ -388,8 +440,9 @@
 
   <!-- Export -->
   <div class="section">
-    <h2>Send the punches to Sanjay</h2>
-    <p class="export-note"><strong>Send once a month, at month end.</strong> Download the file, then send it to Sanjay on WhatsApp. Punches are saved on this tablet in the browser's storage &mdash; they stay here even if you close the page, reload it, or restart the tablet. They are not sent anywhere else until you export the file.</p>
+    <h2>Backup file (optional)</h2>
+    <p class="sub" style="margin-bottom:10px;">Monthly totals are already worked out on this page above — you do not need this file to see them. Use this only if you want a backup copy of every punch, or to send the full list to Sanjay.</p>
+    <p class="export-note"><strong>Optional backup, once a month.</strong> Download the file, then send it to Sanjay on WhatsApp. The file now includes the daily hours and the monthly total for each person. Punches are saved on this tablet in the browser's storage &mdash; they stay here even if you close the page, reload it, or restart the tablet. They are not sent anywhere else until you export the file.</p>
     <div>
       <button class="btn btn-primary" id="btnCsv" type="button">Download punch file (CSV)</button>
       <button class="btn btn-ghost" id="btnCopy" type="button">Copy summary to paste</button>
@@ -400,7 +453,7 @@
       <textarea id="csvText" readonly="readonly"></textarea>
     </div>
     <div style="margin-top:18px;">
-      <button class="btn btn-danger" id="btnClear" type="button">Clear the list (after monthly sending)</button>
+      <button class="btn btn-danger" id="btnClear" type="button">Clear the list (only after you have noted the monthly totals)</button>
     </div>
   </div>
 
@@ -430,7 +483,7 @@
   <div class="sheet">
     <div>
       <p class="pname small">Clear the list?</p>
-      <p class="pstatus">Only do this after the monthly punch file has been sent to Sanjay. Cleared punches cannot be brought back.</p>
+      <p class="pstatus">Only do this after you have noted the monthly totals above (and, if you want a backup, sent the punch file). Clearing removes the punches, so the monthly totals for those months will go too. Cleared punches cannot be brought back.</p>
       <button class="bigbtn go-out" id="clearYes" type="button">Yes, clear everything</button>
       <button class="cancelbtn" id="clearNo" type="button">Keep the list</button>
     </div>
@@ -511,6 +564,7 @@
   var STAFF = ["Hassan","Jay","Pooja","Zafor","Gill","Pannu","Nawrin","Sanjay"];
   var STORAGE_KEY = "staff-punch-clock-punches-v1";
   var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   var DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
   function nowMs(){ return new Date().getTime(); }
@@ -562,6 +616,25 @@
     var mins = Math.round(ms / 60000);
     var h = Math.floor(mins / 60), m = mins % 60;
     return h + "h " + pad2(m) + "m";
+  }
+  function monthKeyFromTs(ts){ /* Winnipeg month: YYYY-MM, by punch-in day */
+    var p = wpg(ts);
+    return p.year + "-" + pad2(p.month + 1);
+  }
+  function currentMonthKey(){ return monthKeyFromTs(nowMs()); }
+  function monthLabel(key){
+    var parts = key.split("-");
+    var mo = parseInt(parts[1], 10);
+    var yr = parseInt(parts[0], 10);
+    if(isNaN(mo) || mo < 1 || mo > 12) return key;
+    return MONTHS_FULL[mo - 1] + " " + yr;
+  }
+  function fmtHoursDecimal(ms){
+    var hrs = ms / 3600000;
+    var rounded = Math.round(hrs * 100) / 100;
+    /* Trim a trailing .00 / .x0 for a cleaner read, keep real decimals. */
+    var s = String(rounded);
+    return s;
   }
   function wpgToTs(y, mo, d, h, mi){ /* Winnipeg wall-clock time -> epoch ms */
     var local = Date.UTC(y, mo, d, h, mi, 0);
@@ -615,6 +688,7 @@
   }
 
   var punches = loadPunches(); /* {name, type:'in'|'out', ts: epoch ms} */
+  var viewMonthKey = null; /* month shown in Monthly totals; null = current month */
   var selected = null;
   var sheetMode = "punch"; /* or "delete" */
   var deleteTarget = -1;
@@ -622,6 +696,9 @@
   var grid = document.getElementById("staffGrid");
   var logBox = document.getElementById("logBox");
   var totalsBox = document.getElementById("totalsBox");
+  var monthTotalsBox = document.getElementById("monthTotalsBox");
+  var monthGrandBox = document.getElementById("monthGrandBox");
+  var monthSelect = document.getElementById("monthSelect");
   var inCount = document.getElementById("inCount");
   var overlay = document.getElementById("overlay");
   var clearOverlay = document.getElementById("clearOverlay");
@@ -683,10 +760,46 @@
     shifts.sort(function(a, b){ return (a.inTs || a.outTs) - (b.inTs || b.outTs); });
     return shifts;
   }
+  /* Monthly totals, calculated by the page itself from the same shifts.
+     A shift belongs to the month it started in (original counting). */
+  function monthlyAgg(shifts){
+    var byMonth = {}; /* monthKey -> { name -> {ms, count} } */
+    var openByMonth = {}; /* monthKey|name -> inTs of the still-open shift */
+    var monthOrder = [];
+    for(var i = 0; i < shifts.length; i++){
+      var sh = shifts[i];
+      if(sh.inTs == null) continue;
+      var mk = monthKeyFromTs(sh.inTs);
+      if(!byMonth[mk]){ byMonth[mk] = {}; monthOrder.push(mk); }
+      if(!byMonth[mk][sh.name]) byMonth[mk][sh.name] = {ms: 0, count: 0};
+      if(sh.outTs != null){
+        byMonth[mk][sh.name].ms += (sh.outTs - sh.inTs);
+        byMonth[mk][sh.name].count += 1;
+      }else{
+        openByMonth[mk + "|" + sh.name] = sh.inTs;
+      }
+    }
+    return {byMonth: byMonth, openByMonth: openByMonth, monthOrder: monthOrder};
+  }
+  function availableMonths(shifts){
+    var agg = monthlyAgg(shifts);
+    var list = agg.monthOrder.slice(0);
+    var cur = currentMonthKey();
+    var hasCur = false;
+    for(var i = 0; i < list.length; i++){ if(list[i] === cur) hasCur = true; }
+    if(!hasCur) list.push(cur);
+    list.sort();
+    list.reverse(); /* newest month first */
+    return list;
+  }
 
   /* ---------- render ---------- */
   function render(){
-    /* Staff grid */
+    /* Staff grid — each tile also shows that person's total for this month so far */
+    var earlyShifts = buildShifts();
+    var earlyAgg = monthlyAgg(earlyShifts);
+    var earlyCurKey = currentMonthKey();
+    var earlyPer = earlyAgg.byMonth[earlyCurKey] || {};
     var html = "";
     var countIn = 0;
     for(var i = 0; i < STAFF.length; i++){
@@ -698,6 +811,9 @@
       if(inside){ detail = "In since " + fmtTime(lp.ts) + " &middot; " + fmtDay(lp.ts); }
       else if(lp){ detail = "Last out " + fmtTime(lp.ts) + " &middot; " + fmtDay(lp.ts); }
       else{ detail = "Not punched in yet"; }
+      if(earlyPer[name] && earlyPer[name].ms > 0){
+        detail += '<br/>This month so far: <strong>' + fmtDur(earlyPer[name].ms) + '</strong> &middot; ' + earlyPer[name].count + (earlyPer[name].count === 1 ? " shift" : " shifts");
+      }
       var cls = "staff" + (inside ? " is-in" : "");
       if(i % 2 === 1) cls += " alt";
       if(i % 3 === 2) cls += " alt3";
@@ -786,10 +902,82 @@
       totalsBox.innerHTML = th;
     }
 
+    /* Monthly totals — auto-calculated, no export needed */
+    (function renderMonth(){
+      if(!monthTotalsBox || !monthSelect) return;
+      var months = availableMonths(shifts);
+      if(!viewMonthKey){
+        viewMonthKey = currentMonthKey();
+      }
+      var viewExists = false;
+      for(var mi = 0; mi < months.length; mi++){ if(months[mi] === viewMonthKey) viewExists = true; }
+      if(!viewExists) viewMonthKey = months[0];
+
+      /* Rebuild the month picker, keeping the viewed month selected. */
+      var opts = "";
+      for(var oi = 0; oi < months.length; oi++){
+        var mk2 = months[oi];
+        var lbl = monthLabel(mk2) + (mk2 === currentMonthKey() ? " — this month" : "");
+        opts += '<option value="' + mk2 + '"' + (mk2 === viewMonthKey ? ' selected="selected"' : "") + '>' + lbl + '</option>';
+      }
+      monthSelect.innerHTML = opts;
+      monthSelect.value = viewMonthKey;
+
+      var agg = monthlyAgg(shifts);
+      var per = agg.byMonth[viewMonthKey] || {};
+      var hasAny = false;
+      var grandMs = 0;
+      var grandShifts = 0;
+      var mh = "";
+      var firstM = true;
+      for(var si = 0; si < STAFF.length; si++){
+        var sn = STAFF[si];
+        var cell = per[sn];
+        var openTs = agg.openByMonth[viewMonthKey + "|" + sn];
+        if(!cell && openTs == null) continue;
+        hasAny = true;
+        var ms = cell ? cell.ms : 0;
+        var cnt = cell ? cell.count : 0;
+        grandMs += ms;
+        grandShifts += cnt;
+        var meta = cnt === 0 ? "No finished shifts yet" : (cnt + (cnt === 1 ? " shift" : " shifts") + " finished");
+        if(openTs != null) meta += " · + still in since " + fmtTime(openTs) + " " + fmtDay(openTs);
+        mh += '<div class="mtotrow' + (firstM ? " first" : "") + '">'
+          + '<span class="mhrs">' + fmtDur(ms) + '<small>' + fmtHoursDecimal(ms) + ' hrs</small></span>'
+          + '<span class="mname">' + sn + '</span>'
+          + '<span class="mmeta">' + meta + '</span>'
+          + '</div>';
+        firstM = false;
+      }
+      if(!hasAny){
+        monthTotalsBox.innerHTML = '<p class="empty">No completed shifts in ' + monthLabel(viewMonthKey) + ' yet. Totals for each person will appear here by themselves once someone punches out.</p>';
+        monthGrandBox.innerHTML = "";
+      }else{
+        monthTotalsBox.innerHTML = mh;
+        var peopleCount = 0;
+        for(var pk in per){ if(per[pk] && (per[pk].count > 0 || per[pk].ms > 0)) peopleCount++; }
+        /* Count anyone with only an open shift too, for the label. */
+        if(peopleCount === 0) peopleCount = 1;
+        monthGrandBox.innerHTML = '<div class="month-grand">'
+          + '<div class="glabel">All staff total — ' + monthLabel(viewMonthKey) + '</div>'
+          + '<div class="ghrs">' + fmtDur(grandMs) + ' &nbsp;<span style="font-size:18px; font-weight:700;">(' + fmtHoursDecimal(grandMs) + ' hrs)</span></div>'
+          + '<div class="gmeta">' + grandShifts + (grandShifts === 1 ? " finished shift" : " finished shifts") + ' in this month · updated automatically on every punch out</div>'
+          + '</div>';
+      }
+    })();
+
     /* Manager (PIN) editing UI */
     managerBox.className = "manager" + (unlocked ? " show" : "");
     editHoursBtn.textContent = unlocked ? "Editing unlocked \u2014 tap to lock" : "Edit hours (PIN)";
   }
+
+  /* Month picker for the auto totals */
+  if(monthSelect){
+    var onMonthChange = function(){ viewMonthKey = monthSelect.value; render(); };
+    if(monthSelect.addEventListener){ monthSelect.addEventListener("change", onMonthChange, false); }
+    else if(monthSelect.attachEvent){ monthSelect.attachEvent("onchange", onMonthChange); }
+  }
+  onTap(document.getElementById("btnThisMonth"), function(){ viewMonthKey = currentMonthKey(); render(); });
 
   /* ---------- punch flow ---------- */
   /* Two taps, as originally built: tapping a name only opens the confirm
@@ -892,6 +1080,23 @@
       var parts = key.split("|");
       lines.push(fmtDay(parseKey(parts[0])) + "," + parts[1] + "," + fmtDur(byDay[key]));
     }
+    lines.push("");
+    lines.push("Monthly totals - auto-calculated by the page (original counting - shift belongs to the month it started)");
+    lines.push("Month,Name,Total,Hours (decimal),Shifts");
+    var agg = monthlyAgg(buildShifts());
+    var mkeys = agg.monthOrder.slice(0); mkeys.sort();
+    for(var mi = 0; mi < mkeys.length; mi++){
+      var mk = mkeys[mi];
+      var perM = agg.byMonth[mk] || {};
+      var grandM = 0; var grandC = 0;
+      for(var si = 0; si < STAFF.length; si++){
+        var sn2 = STAFF[si];
+        if(!perM[sn2]) continue;
+        lines.push(monthLabel(mk) + "," + sn2 + "," + fmtDur(perM[sn2].ms) + "," + fmtHoursDecimal(perM[sn2].ms) + "," + perM[sn2].count);
+        grandM += perM[sn2].ms; grandC += perM[sn2].count;
+      }
+      lines.push(monthLabel(mk) + ",ALL STAFF," + fmtDur(grandM) + "," + fmtHoursDecimal(grandM) + "," + grandC);
+    }
     return lines.join("\n");
   }
   function summaryText(){
@@ -904,11 +1109,29 @@
       out.push(p.name + " \u2014 " + p.type.toUpperCase() + " \u2014 " + fmtDay(p.ts) + " " + fmtTime(p.ts));
     }
     out.push("");
-    out.push("Hours (original counting):");
+    out.push("Hours by day (original counting):");
     var byDay = totalsByDay();
     for(var key2 in byDay){
       var pr = key2.split("|");
       out.push(fmtDay(parseKey(pr[0])) + " \u2014 " + pr[1] + ": " + fmtDur(byDay[key2]));
+    }
+    out.push("");
+    out.push("Monthly totals (auto-calculated):");
+    var agg2 = monthlyAgg(buildShifts());
+    var mkeys2 = agg2.monthOrder.slice(0); mkeys2.sort();
+    for(var mj = 0; mj < mkeys2.length; mj++){
+      var mk2 = mkeys2[mj];
+      out.push("");
+      out.push(monthLabel(mk2) + ":");
+      var per2 = agg2.byMonth[mk2] || {};
+      var gMs = 0; var gCnt = 0;
+      for(var sj = 0; sj < STAFF.length; sj++){
+        var nm2 = STAFF[sj];
+        if(!per2[nm2]) continue;
+        out.push("  " + nm2 + ": " + fmtDur(per2[nm2].ms) + " (" + fmtHoursDecimal(per2[nm2].ms) + " hrs, " + per2[nm2].count + (per2[nm2].count === 1 ? " shift" : " shifts") + ")");
+        gMs += per2[nm2].ms; gCnt += per2[nm2].count;
+      }
+      out.push("  ALL STAFF: " + fmtDur(gMs) + " (" + fmtHoursDecimal(gMs) + " hrs, " + gCnt + (gCnt === 1 ? " shift" : " shifts") + ")");
     }
     return out.join("\n");
   }
