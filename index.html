@@ -508,7 +508,7 @@
 (function(){
   "use strict";
 
-  var STAFF = ["Hassan","Jay","Pooja","Zafor","Gill","Pannu","Karishma","Sanjay"];
+  var STAFF = ["Hassan","Jay","Pooja","Zafor","Gill","Pannu","Nawrin","Sanjay"];
   var STORAGE_KEY = "staff-punch-clock-punches-v1";
   var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   var DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
@@ -591,6 +591,7 @@
         if(!ts || isNaN(ts)) continue;
         var known = false;
         for(var s = 0; s < STAFF.length; s++){ if(STAFF[s] === p.name){ known = true; break; } }
+        if(!known && p.name === "Karishma"){ p.name = "Nawrin"; known = true; }
         if(!known) continue;
         clean.push({name: p.name, type: p.type, ts: ts});
       }
