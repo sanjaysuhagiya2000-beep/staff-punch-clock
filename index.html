@@ -502,6 +502,7 @@
       <p class="s-title"><span class="storage-dot" id="storageDot"></span><span id="storageTitle">Saved on this tablet</span></p>
       <p class="s-line" id="storageCount">Checking&hellip;</p>
       <p class="s-line" id="storageLast"> </p>
+      <p class="s-line" id="storageAuto"> </p>
       <ul class="storage-list">
         <li><strong>Where:</strong> Inside this tablet, in the browser's storage area on the tablet's internal drive. It is not on the internet and not on another computer.</li>
         <li><strong>Stays saved if:</strong> you close the page, turn the tablet off, the battery dies, or you restart it &mdash; the punches are still here when you open the page again.</li>
@@ -510,8 +511,8 @@
       </ul>
     </div>
 
-    <p class="sub" style="margin-bottom:10px;">Want a second copy as a real file on the tablet too? Tap the button below &mdash; it saves a file into the tablet's <strong>Downloads</strong> folder on the same internal storage. That file stays outside the browser, so you have a backup even if browser data is ever cleared. You can also send that same file to Sanjay.</p>
-    <p class="export-note"><strong>Two copies, both on this tablet:</strong> 1) The live list above &mdash; saved automatically on every punch, on the tablet's internal storage. 2) The backup file below &mdash; a file in Downloads you save when you want it. Monthly totals are already worked out on this page above, so you do not need the file to see the totals.</p>
+    <p class="sub" style="margin-bottom:10px;">Want a second copy as a real file on the tablet too? Tap the button below &mdash; it saves a file into the tablet's <strong>Downloads</strong> folder on the same internal storage. That file stays outside the browser, so you have a backup even if browser data is ever cleared. You can also send that same file to Sanjay. This page also saves that same file <strong>by itself every night at midnight</strong> (Winnipeg time), as long as the page is open on the tablet &mdash; one file per day, named with that day's date, so each day's backup stays separate.</p>
+    <p class="export-note"><strong>Two copies, both on this tablet:</strong> 1) The live list above &mdash; saved automatically on every punch, on the tablet's internal storage. 2) The backup file below &mdash; a file in Downloads, saved by itself every night at midnight and any time you tap the button. Monthly totals are already worked out on this page above, so you do not need the file to see the totals.</p>
     <div>
       <button class="btn btn-primary" id="btnCsv" type="button">Save backup file on this tablet</button>
       <button class="btn btn-ghost" id="btnCopy" type="button">Copy summary to paste</button>
@@ -633,6 +634,7 @@
 
   var STAFF = ["Hassan","Jay","Pooja","Zafor","Gill","Pannu","Nawrin","Sanjay"];
   var STORAGE_KEY = "staff-punch-clock-punches-v1";
+  var AUTO_KEY = "staff-punch-clock-autobackup-v1";
   var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   var MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   var DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
@@ -758,6 +760,58 @@
   }
 
   var punches = loadPunches(); /* {name, type:'in'|'out', ts: epoch ms} */
+
+  /* ---------- automatic midnight backup ----------
+     Once per Winnipeg calendar day, the first clock tick of the new day
+     (i.e. just past midnight, while the page is open on the tablet) saves
+     the same CSV file the manual backup button makes, into Downloads.
+     Only the day/time of the last run is remembered here — the punch
+     data itself is untouched. If the tablet was off at midnight, the
+     backup runs as soon as the page is next opened that day. */
+  var autoBackup = {day: "", ts: 0, ok: false};
+  (function loadAutoBackup(){
+    try{
+      if(!window.localStorage) return;
+      var raw = window.localStorage.getItem(AUTO_KEY);
+      if(!raw) return;
+      var p = JSON.parse(raw);
+      if(p && typeof p.day === "string"){
+        autoBackup.day = p.day;
+        autoBackup.ts = (typeof p.ts === "number") ? p.ts : 0;
+        autoBackup.ok = !!p.ok;
+      }
+    }catch(e){}
+  })();
+  function saveAutoBackup(){
+    try{
+      if(window.localStorage) window.localStorage.setItem(AUTO_KEY, JSON.stringify(autoBackup));
+    }catch(e){}
+  }
+  function autoBackupStatusText(){
+    if(autoBackup.ts > 0 && autoBackup.ok){
+      return "Last automatic backup: <strong>" + fmtDay(autoBackup.ts) + " &middot; " + fmtTime(autoBackup.ts) + "</strong> (Winnipeg) &mdash; file <strong>punches-" + dayKey(autoBackup.ts) + ".csv</strong> in Downloads.";
+    }
+    if(autoBackup.ts > 0){
+      return "The last automatic backup at midnight could not download on this tablet &mdash; tap the backup button below to save a copy by hand.";
+    }
+    return "Automatic backup: saves by itself every night at <strong>midnight</strong> (Winnipeg) while this page is open &mdash; no automatic backup has run yet.";
+  }
+  var autoBackupBusy = false;
+  function maybeAutoBackup(){
+    if(autoBackupBusy) return;
+    var today = dayKey(nowMs());
+    if(autoBackup.day === today) return;
+    autoBackupBusy = true;
+    if(punches.length > 0){
+      autoBackup.ok = downloadCsvFile();
+      autoBackup.ts = nowMs();
+    }
+    autoBackup.day = today;
+    saveAutoBackup();
+    autoBackupBusy = false;
+    var el = document.getElementById("storageAuto");
+    if(el) el.innerHTML = autoBackupStatusText();
+  }
   var viewMonthKey = null; /* month shown in Monthly totals; null = current month */
   var selected = null;
   var sheetMode = "punch"; /* or "delete" */
@@ -797,6 +851,7 @@
     document.getElementById("clockTime").textContent = h + ":" + pad2(p.min);
     document.getElementById("clockSec").textContent = " :" + pad2(p.sec);
     document.getElementById("clockDate").textContent = fmtDay(now);
+    maybeAutoBackup(); /* no-op except on the first tick of a new Winnipeg day */
   }
   tickClock();
   setInterval(tickClock, 1000);
@@ -1080,6 +1135,8 @@
             }
           }
         }
+        var sa = document.getElementById("storageAuto");
+        if(sa) sa.innerHTML = autoBackupStatusText();
       }
     })();
   }
@@ -1254,15 +1311,15 @@
     if(toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function(){ toast.className = "toast"; }, 5000);
   }
-  onTap(document.getElementById("btnCsv"), function(){
-    if(!unlocked){ openPin(function(){}); return; }
-    if(punches.length === 0){ showToast("No punches to send yet."); return; }
-    var text = csvText();
+  /* The one download path for the backup file — used by the manual button
+     below and by the automatic midnight backup. Returns true when the
+     file download was started. */
+  function downloadCsvFile(){
+    if(punches.length === 0) return false;
     var stamp = dayKey(nowMs());
-    var ok = false;
     try{
       if(window.Blob && window.URL && URL.createObjectURL){
-        var blob = new Blob([text], {type: "text/csv"});
+        var blob = new Blob([csvText()], {type: "text/csv"});
         var url = URL.createObjectURL(blob);
         var a = document.createElement("a");
         a.href = url;
@@ -1271,9 +1328,17 @@
         a.click();
         document.body.removeChild(a);
         setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 2000);
-        ok = true;
+        return true;
       }
-    }catch(e){ ok = false; }
+    }catch(e){}
+    return false;
+  }
+  onTap(document.getElementById("btnCsv"), function(){
+    if(!unlocked){ openPin(function(){}); return; }
+    if(punches.length === 0){ showToast("No punches to send yet."); return; }
+    var text = csvText();
+    var stamp = dayKey(nowMs());
+    var ok = downloadCsvFile();
     if(ok){
       showToast("Saved on this tablet: punches-" + stamp + ".csv \u2014 find it in Downloads / Files on this tablet.");
     }else{
