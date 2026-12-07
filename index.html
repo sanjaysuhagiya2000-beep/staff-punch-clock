@@ -503,6 +503,7 @@
       <p class="s-line" id="storageCount">Checking&hellip;</p>
       <p class="s-line" id="storageLast"> </p>
       <p class="s-line" id="storageAuto"> </p>
+      <p class="s-line" id="storageCloud"> </p>
       <ul class="storage-list">
         <li><strong>Where:</strong> Inside this tablet, in the browser's storage area on the tablet's internal drive. It is not on the internet and not on another computer.</li>
         <li><strong>Stays saved if:</strong> you close the page, turn the tablet off, the battery dies, or you restart it &mdash; the punches are still here when you open the page again.</li>
@@ -511,7 +512,7 @@
       </ul>
     </div>
 
-    <p class="sub" style="margin-bottom:10px;">Want a second copy as a real file on the tablet too? Tap the button below &mdash; it saves a file into the tablet's <strong>Downloads</strong> folder on the same internal storage. That file stays outside the browser, so you have a backup even if browser data is ever cleared. You can also send that same file to Sanjay. This page also saves that same file <strong>by itself every night at midnight</strong> (Winnipeg time), as long as the page is open on the tablet &mdash; one file per day, named with that day's date, so each day's backup stays separate.</p>
+    <p class="sub" style="margin-bottom:10px;">Want a second copy as a real file on the tablet too? Tap the button below &mdash; it saves a file into the tablet's <strong>Downloads</strong> folder on the same internal storage. That file stays outside the browser, so you have a backup even if browser data is ever cleared. You can also send that same file to Sanjay. This page also saves that same file <strong>by itself every night at midnight</strong> (Winnipeg time), as long as the page is open on the tablet &mdash; one file per day, named with that day's date, so each day's backup stays separate. The same backup is also sent by itself every night at midnight to a Google Sheet (the cloud copy), so the punches are safe even if this tablet is lost.</p>
     <p class="export-note"><strong>Two copies, both on this tablet:</strong> 1) The live list above &mdash; saved automatically on every punch, on the tablet's internal storage. 2) The backup file below &mdash; a file in Downloads, saved by itself every night at midnight and any time you tap the button. Monthly totals are already worked out on this page above, so you do not need the file to see the totals.</p>
     <div>
       <button class="btn btn-primary" id="btnCsv" type="button">Save backup file on this tablet</button>
@@ -812,6 +813,82 @@
     var el = document.getElementById("storageAuto");
     if(el) el.innerHTML = autoBackupStatusText();
   }
+
+  /* ---------- automatic cloud backup (Google Sheet) ----------
+     Once per Winnipeg calendar day, the page also sends that day's
+     punch file to a Google Form, which stores it as a dated row in a
+     Google Sheet — the cloud copy. The form is a machine endpoint:
+     no sign-in, no restaurant name anywhere, just the date and the
+     CSV text. The request is sent with mode "no-cors", so the page
+     can only know the request was dispatched, not that Google stored
+     it — the Sheet itself is the confirmation. If the tablet is
+     offline, the page retries at most every 10 minutes until the
+     day's backup is sent. The CSV is cumulative (the full punch
+     history), so a missed day is covered by the next day's send. */
+  var CLOUD_KEY = "staff-punch-clock-cloudbackup-v1";
+  var CLOUD_URL = "https://docs.google.com/forms/d/e/1FAIpQLSf1hxUb2KNwDtv9QG_hWr5aZntbtug9mVkiMLDazzzJCiVemw/formResponse";
+  var CLOUD_E_DATE = "entry.1919827494";
+  var CLOUD_E_CSV = "entry.130127006";
+  var cloudBackup = {day: "", ts: 0, ok: false, tryTs: 0};
+  (function loadCloudBackup(){
+    try{
+      if(!window.localStorage) return;
+      var raw = window.localStorage.getItem(CLOUD_KEY);
+      if(!raw) return;
+      var p = JSON.parse(raw);
+      if(p && typeof p.day === "string"){
+        cloudBackup.day = p.day;
+        cloudBackup.ts = (typeof p.ts === "number") ? p.ts : 0;
+        cloudBackup.ok = !!p.ok;
+        cloudBackup.tryTs = (typeof p.tryTs === "number") ? p.tryTs : 0;
+      }
+    }catch(e){}
+  })();
+  function saveCloudBackup(){
+    try{
+      if(window.localStorage) window.localStorage.setItem(CLOUD_KEY, JSON.stringify(cloudBackup));
+    }catch(e){}
+  }
+  function cloudBackupStatusText(){
+    if(cloudBackup.ts > 0 && cloudBackup.ok){
+      return "Cloud backup: sent <strong>" + fmtDay(cloudBackup.ts) + " &middot; " + fmtTime(cloudBackup.ts) + "</strong> (Winnipeg) for <strong>" + cloudBackup.day + "</strong> &mdash; check the Google Sheet to confirm it arrived.";
+    }
+    if(cloudBackup.tryTs > 0){
+      return "Cloud backup: last send attempt did not go through (tablet offline?) &mdash; it will retry by itself. Tap the backup button below to send it now.";
+    }
+    return "Cloud backup: sends itself every night at <strong>midnight</strong> (Winnipeg) to the Google Sheet, while this page is open &mdash; no cloud backup has been sent yet.";
+  }
+  var cloudBusy = false;
+  function maybeCloudBackup(force){
+    if(cloudBusy) return;
+    var today = dayKey(nowMs());
+    if(cloudBackup.day === today && cloudBackup.ok) return;
+    if(punches.length === 0) return;
+    var now = nowMs();
+    if(!force && cloudBackup.tryTs && (now - cloudBackup.tryTs) < 600000) return;
+    cloudBusy = true;
+    cloudBackup.tryTs = now;
+    saveCloudBackup();
+    var body = CLOUD_E_DATE + "=" + encodeURIComponent(today) + "&" + CLOUD_E_CSV + "=" + encodeURIComponent(csvText());
+    var done = function(sent){
+      cloudBusy = false;
+      if(sent){ cloudBackup.day = today; cloudBackup.ts = nowMs(); cloudBackup.ok = true; }
+      saveCloudBackup();
+      var el = document.getElementById("storageCloud");
+      if(el) el.innerHTML = cloudBackupStatusText();
+    };
+    try{
+      if(window.fetch){
+        fetch(CLOUD_URL, {method: "POST", mode: "no-cors", headers: {"Content-Type": "application/x-www-form-urlencoded"}, body: body}).then(function(){ done(true); }, function(){ done(false); });
+      }else if(window.XMLHttpRequest){
+        var x = new XMLHttpRequest();
+        x.open("POST", CLOUD_URL, true);
+        x.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+        x.send(body);
+        done(true);
+      }else{ done(false); }
+    }catch(e){ done(false); }
+  }
   var viewMonthKey = null; /* month shown in Monthly totals; null = current month */
   var selected = null;
   var sheetMode = "punch"; /* or "delete" */
@@ -852,6 +929,7 @@
     document.getElementById("clockSec").textContent = " :" + pad2(p.sec);
     document.getElementById("clockDate").textContent = fmtDay(now);
     maybeAutoBackup(); /* no-op except on the first tick of a new Winnipeg day */
+    maybeCloudBackup(false); /* no-op except until the day's cloud backup is sent */
   }
   tickClock();
   setInterval(tickClock, 1000);
@@ -1137,6 +1215,8 @@
         }
         var sa = document.getElementById("storageAuto");
         if(sa) sa.innerHTML = autoBackupStatusText();
+        var sc2 = document.getElementById("storageCloud");
+        if(sc2) sc2.innerHTML = cloudBackupStatusText();
       }
     })();
   }
@@ -1339,6 +1419,7 @@
     var text = csvText();
     var stamp = dayKey(nowMs());
     var ok = downloadCsvFile();
+    maybeCloudBackup(true); /* force a cloud send now too */
     if(ok){
       showToast("Saved on this tablet: punches-" + stamp + ".csv \u2014 find it in Downloads / Files on this tablet.");
     }else{
