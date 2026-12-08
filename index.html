@@ -297,6 +297,15 @@
     border:1px solid #d8d3c4; border-radius:8px; background:#ffffff; color:#1c1a15;
     margin:0 6px 6px 0; max-width:100%;
   }
+  input.field-text{
+    font-family:inherit; font-size:18px; padding:10px 12px; min-height:50px; width:100%;
+    border:1px solid #d8d3c4; border-radius:8px; background:#ffffff; color:#1c1a15;
+    margin:0 0 10px;
+  }
+  input.field-text:focus{ outline:3px solid #1a6fd4; outline-offset:2px; }
+  .namerow{ padding:8px 0; border-top:1px solid #d8d3c4; overflow:hidden; }
+  .namerow.first{ border-top:none; }
+  .namerow .nm{ font-size:18px; font-weight:700; line-height:40px; }
   .quickrow{ margin:0 0 8px; }
   .quickbtn{
     background:#eceae2; border:1px solid #d8d3c4; border-radius:8px;
@@ -382,6 +391,8 @@
     .manager{ border-top-color:#45463c; }
     .frow label{ color:#b8b3a4; }
     select.field{ background:#2c2d26; color:#f2efe6; border-color:#45463c; }
+    input.field-text{ background:#2c2d26; color:#f2efe6; border-color:#45463c; }
+    .namerow{ border-top-color:#45463c; }
     .pinkey,.quickbtn{ background:#2c2d26; color:#f2efe6; border-color:#45463c; }
     .storage-box{ background:#1e2b22; border-color:#35543f; }
     .private-gate{ background:#22231e; border:1px solid #45463c; }
@@ -491,6 +502,24 @@
       <p class="sub" style="margin:10px 0 0;">To fix a punch that is already listed, use its Edit button in the list below. Editing stays unlocked until you tap Lock editing.</p>
     </div>
     <div id="logBox"><p class="empty">No punches yet.</p></div>
+  </div>
+
+  <!-- Staff names + change PIN — PIN only -->
+  <div class="section private-section private-hidden" id="namesSection">
+    <h2>Names &amp; your PIN <span class="only-badge">SANJAY ONLY</span></h2>
+    <p class="sub">Private — visible only after your PIN. Add a new person here and their punch tile appears on the main screen. Rename a person and their saved punches, hours and monthly totals move to the new name. The names are saved on this tablet, so they are still here after a refresh.</p>
+    <h3 style="font-size:18px; margin:0 0 6px;">Staff names</h3>
+    <div id="staffListBox"></div>
+    <div class="frow" style="margin-top:14px;">
+      <label for="newNameInput">Add a new person</label>
+      <input class="field-text" id="newNameInput" type="text" autocomplete="off" placeholder="Type the new name" />
+      <button class="btn btn-primary" id="btnAddPerson" type="button">Add this person</button>
+    </div>
+    <div style="border-top:1px solid #d8d3c4; margin-top:6px; padding-top:14px;">
+      <h3 style="font-size:18px; margin:0 0 6px;">Change your PIN</h3>
+      <p class="sub" style="margin:0 0 10px;">Change the 4-digit PIN that unlocks this private area. You will be asked for your current PIN first, then the new PIN twice. The new PIN is saved on this tablet. If this tablet's browser data is ever cleared, the PIN goes back to the original one built into this page.</p>
+      <button class="btn btn-ghost" id="btnChangePin" type="button">Change PIN</button>
+    </div>
   </div>
 
   <!-- Storage on this tablet + Backup file — PIN only -->
@@ -624,6 +653,48 @@
   </div>
 </div>
 
+<!-- Rename person sheet -->
+<div class="overlay" id="renameOverlay">
+  <div class="sheet left">
+    <p class="pname small" id="rnTitle">Rename</p>
+    <div class="frow">
+      <label for="renameInput">New name</label>
+      <input class="field-text" id="renameInput" type="text" autocomplete="off" />
+    </div>
+    <p class="pin-err" id="rnErr"></p>
+    <p class="sub" style="margin:0 0 12px;">Their saved punches, hours and monthly totals move to the new name too.</p>
+    <button class="bigbtn go-in" id="renameSave" type="button">Save new name</button>
+    <button class="cancelbtn" id="renameCancel" type="button">Cancel</button>
+  </div>
+</div>
+
+<!-- Change PIN sheet -->
+<div class="overlay" id="cpOverlay">
+  <div class="sheet">
+    <div>
+      <p class="pname small">Change PIN</p>
+      <p class="pstatus" id="cpStep">Step 1 of 3 — enter your current PIN.</p>
+      <div class="pin-dots" id="cpDots"></div>
+      <p class="pin-err" id="cpErr"></p>
+      <div class="pinpad" id="cpPad">
+        <button type="button" class="pinkey" data-digit="1">1</button>
+        <button type="button" class="pinkey" data-digit="2">2</button>
+        <button type="button" class="pinkey last" data-digit="3">3</button>
+        <button type="button" class="pinkey" data-digit="4">4</button>
+        <button type="button" class="pinkey" data-digit="5">5</button>
+        <button type="button" class="pinkey last" data-digit="6">6</button>
+        <button type="button" class="pinkey" data-digit="7">7</button>
+        <button type="button" class="pinkey" data-digit="8">8</button>
+        <button type="button" class="pinkey last" data-digit="9">9</button>
+        <button type="button" class="pinkey small" id="cpClear">Clear</button>
+        <button type="button" class="pinkey" data-digit="0">0</button>
+        <button type="button" class="pinkey small last" id="cpBack">Del</button>
+      </div>
+      <button class="cancelbtn" id="cpCancel" type="button">Cancel</button>
+    </div>
+  </div>
+</div>
+
 <script type="text/javascript">
 /* Old-style JavaScript (ES5) only, so the old Galaxy Tab E browser can run it:
    no frameworks, no modern syntax, no Intl time-zone support needed.
@@ -633,7 +704,9 @@
 (function(){
   "use strict";
 
-  var STAFF = ["Hassan","Jay","Pooja","Zafor","Gill","Pannu","Nawrin","Sanjay"];
+  var DEFAULT_STAFF = ["Hassan","Jay","Pooja","Zafor","Gill","Pannu","Nawrin","Sanjay"];
+  var STAFF_KEY = "staff-punch-clock-staff-v1";
+  var PIN_STORE_KEY = "staff-punch-clock-pin-v1";
   var STORAGE_KEY = "staff-punch-clock-punches-v1";
   var AUTO_KEY = "staff-punch-clock-autobackup-v1";
   var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -642,6 +715,9 @@
 
   function nowMs(){ return new Date().getTime(); }
   function pad2(n){ return (n < 10 ? "0" : "") + n; }
+  function esc(s){ /* names are typed on the tablet now, so escape them before putting them into HTML */
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
 
   /* ---------- Winnipeg time helpers ---------- */
   function dstStartUTC(year){ /* second Sunday of March, 08:00 UTC = 2 a.m. CST */
@@ -719,6 +795,47 @@
     }
     return ts;
   }
+
+  /* ---------- staff list (saved on this tablet) ----------
+     The names on the punch tiles. Saved in the tablet's browser storage
+     so people Sanjay adds or renames on the tablet stay after a refresh.
+     If that storage is ever cleared, the built-in list above is used. */
+  function tidyName(s){
+    return String(s).replace(/\s+/g, " ").replace(/^\s+/, "").replace(/\s+$/, "");
+  }
+  function loadStaff(){
+    try{
+      if(window.localStorage){
+        var raw = window.localStorage.getItem(STAFF_KEY);
+        if(raw){
+          var parsed = JSON.parse(raw);
+          if(parsed && typeof parsed.length === "number"){
+            var clean = [];
+            for(var i = 0; i < parsed.length; i++){
+              if(typeof parsed[i] !== "string") continue;
+              var t = tidyName(parsed[i]);
+              if(!t) continue;
+              var dup = false;
+              for(var j = 0; j < clean.length; j++){ if(clean[j].toLowerCase() === t.toLowerCase()) dup = true; }
+              if(!dup) clean.push(t);
+            }
+            if(clean.length > 0) return clean;
+          }
+        }
+      }
+    }catch(e){}
+    var d = [];
+    for(var k = 0; k < DEFAULT_STAFF.length; k++) d.push(DEFAULT_STAFF[k]);
+    return d;
+  }
+  function saveStaff(){
+    try{
+      if(!window.localStorage) return false;
+      window.localStorage.setItem(STAFF_KEY, JSON.stringify(STAFF));
+      return true;
+    }catch(e){ return false; }
+  }
+  var STAFF = loadStaff();
 
   /* ---------- storage (same key and shape as before) ---------- */
   function loadPunches(){
@@ -1026,9 +1143,9 @@
          row and span the full width; with an even count the tiles pair
          up evenly and the last one keeps its normal width. */
       if(i === STAFF.length - 1 && STAFF.length % 2 === 1) cls += " lastwide";
-      html += '<button type="button" class="' + cls + '" data-name="' + name + '">'
+      html += '<button type="button" class="' + cls + '" data-name="' + esc(name) + '">'
         + '<span class="pill ' + (inside ? "in" : "out") + '">' + (inside ? "IN" : "OUT") + '</span>'
-        + '<span class="name">' + name + '</span>'
+        + '<span class="name">' + esc(name) + '</span>'
         + '<span class="detail">' + detail + '</span>'
         + '</button>';
     }
@@ -1050,7 +1167,7 @@
           + (unlocked ? '<button type="button" class="del" data-eidx="' + j + '">Edit</button>' : '')
           + '<button type="button" class="del" data-idx="' + j + '">Fix</button>'
           + '<span class="tag ' + p.type + '">' + (p.type === "in" ? "IN" : "OUT") + '</span> '
-          + '<span class="who">' + p.name + '</span> '
+          + '<span class="who">' + esc(p.name) + '</span> '
           + '<span class="when">' + fmtDay(p.ts) + " &middot; " + fmtTime(p.ts) + '</span>'
           + '</div>';
       }
@@ -1099,7 +1216,7 @@
           var nm = STAFF[n2];
           if(byDay[key2][nm] == null) continue;
           var openMark = openNote[key2 + "|" + nm] ? ' <span class="open-note">+ still in since ' + fmtTime(openNote[key2 + "|" + nm]) + '</span>' : "";
-          th += '<div class="totrow' + (firstRow ? " first" : "") + '"><span class="hrs">' + fmtDur(byDay[key2][nm]) + '</span><span>' + nm + openMark + '</span></div>';
+          th += '<div class="totrow' + (firstRow ? " first" : "") + '"><span class="hrs">' + fmtDur(byDay[key2][nm]) + '</span><span>' + esc(nm) + openMark + '</span></div>';
           firstRow = false;
         }
       }
@@ -1148,7 +1265,7 @@
         if(openTs != null) meta += " · + still in since " + fmtTime(openTs) + " " + fmtDay(openTs);
         mh += '<div class="mtotrow' + (firstM ? " first" : "") + '">'
           + '<span class="mhrs">' + fmtDur(ms) + '<small>' + fmtHoursDecimal(ms) + ' hrs</small></span>'
-          + '<span class="mname">' + sn + '</span>'
+          + '<span class="mname">' + esc(sn) + '</span>'
           + '<span class="mmeta">' + meta + '</span>'
           + '</div>';
         firstM = false;
@@ -1174,6 +1291,37 @@
     managerBox.className = "manager" + (unlocked ? " show" : "");
     editHoursBtn.textContent = unlocked ? "Private view unlocked \u2014 tap to lock" : "Edit hours (PIN)";
 
+    /* Staff names list (in the PIN area) + keep the add-a-punch name
+       picker in step with the saved staff list. */
+    (function renderStaffNames(){
+      var box = document.getElementById("staffListBox");
+      if(box){
+        var nh = "";
+        for(var ni = 0; ni < STAFF.length; ni++){
+          nh += '<div class="namerow' + (ni === 0 ? " first" : "") + '">'
+            + '<button type="button" class="del" data-rename="' + esc(STAFF[ni]) + '">Rename</button>'
+            + '<span class="nm">' + esc(STAFF[ni]) + '</span>'
+            + '</div>';
+        }
+        box.innerHTML = nh;
+        var rbtns = box.getElementsByTagName("button");
+        for(var rb = 0; rb < rbtns.length; rb++){
+          (function(btn){
+            onTap(btn, function(){ openRename(btn.getAttribute("data-rename")); });
+          })(rbtns[rb]);
+        }
+      }
+      var addNameEl = document.getElementById("addName");
+      if(addNameEl){
+        var curVal = addNameEl.value;
+        var found = false;
+        for(var ai = 0; ai < STAFF.length; ai++){ if(STAFF[ai] === curVal) found = true; }
+        var items = [];
+        for(var aj = 0; aj < STAFF.length; aj++) items.push([STAFF[aj], STAFF[aj]]);
+        buildOptions(addNameEl, items, found ? curVal : STAFF[0]);
+      }
+    })();
+
     /* PIN-only visibility: when locked, staff see ONLY the clock + punch tiles.
        Monthly totals, hours by day, punch list, and saved-data / backup stay hidden. */
     (function applyPrivateGate(){
@@ -1181,7 +1329,7 @@
       var bar = document.getElementById("privateBar");
       if(gate){ gate.className = unlocked ? "private-gate private-hidden" : "private-gate"; }
       if(bar){ bar.className = unlocked ? "private-bar show" : "private-bar"; }
-      var ids = ["monthSection","hoursSection","logSection","storageSection"];
+      var ids = ["monthSection","hoursSection","logSection","namesSection","storageSection"];
       for(var pi = 0; pi < ids.length; pi++){
         var sec = document.getElementById(ids[pi]);
         if(!sec) continue;
@@ -1474,12 +1622,35 @@
     for(var i = 0; i < s.length; i++){ h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; }
     return h;
   }
+  /* The PIN in use: the hash Sanjay last saved on this tablet, or the
+     built-in one when none was saved — so if the tablet's browser data
+     is ever cleared, the built-in PIN works again. Only the hash is
+     saved, never the digits. */
+  function effectivePinHash(){
+    try{
+      if(window.localStorage){
+        var raw = window.localStorage.getItem(PIN_STORE_KEY);
+        if(raw){
+          var n = parseInt(raw, 10);
+          if(!isNaN(n)) return n;
+        }
+      }
+    }catch(e){}
+    return PIN_HASH;
+  }
+  function savePinHash(h){
+    try{
+      if(!window.localStorage) return false;
+      window.localStorage.setItem(PIN_STORE_KEY, String(h));
+      return true;
+    }catch(e){ return false; }
+  }
   function pinPress(d){
     if(pinEntry.length >= 4) return;
     pinEntry += d;
     drawPinDots();
     if(pinEntry.length === 4){
-      if(pinHash(pinEntry) === PIN_HASH){
+      if(pinHash(pinEntry) === effectivePinHash()){
         var fn = pinSuccess;
         closePin();
         unlocked = true;
@@ -1645,6 +1816,147 @@
       (function(btn){
         var dg = btn.getAttribute("data-digit");
         if(dg !== null && dg !== ""){ onTap(btn, function(){ pinPress(dg); }); }
+      })(keys[k]);
+    }
+  })();
+
+  /* ---------- staff names: add a person, rename a person ---------- */
+  function checkName(raw, ignoreName){
+    var t = tidyName(raw == null ? "" : raw);
+    if(!t) return {ok: false, msg: "Type a name first."};
+    if(t.length > 30) return {ok: false, msg: "That name is too long — please keep it to 30 letters or less."};
+    if(t.indexOf("<") >= 0 || t.indexOf(">") >= 0 || t.indexOf("&") >= 0 || t.indexOf('"') >= 0 || t.indexOf("'") >= 0 || t.indexOf(",") >= 0 || t.indexOf(";") >= 0){
+      return {ok: false, msg: "Please use plain letters and spaces — no symbols like , ; < > & in a name."};
+    }
+    for(var i = 0; i < STAFF.length; i++){
+      if(STAFF[i] !== ignoreName && STAFF[i].toLowerCase() === t.toLowerCase()){
+        return {ok: false, msg: t + " is already on the list."};
+      }
+    }
+    return {ok: true, name: t};
+  }
+  onTap(document.getElementById("btnAddPerson"), function(){
+    if(!unlocked) return;
+    var input = document.getElementById("newNameInput");
+    var chk = checkName(input.value, null);
+    if(!chk.ok){ showToast(chk.msg); return; }
+    STAFF.push(chk.name);
+    var saved = saveStaff();
+    input.value = "";
+    render();
+    showToast("Added " + chk.name + " — their punch tile is on the main screen now." + (saved ? "" : " Warning: the name could not be saved on this tablet."));
+  });
+
+  var renameTarget = null;
+  var renameOverlay = document.getElementById("renameOverlay");
+  function openRename(oldName){
+    if(!unlocked || !oldName) return;
+    renameTarget = oldName;
+    document.getElementById("rnTitle").textContent = "Rename — " + oldName;
+    document.getElementById("rnErr").textContent = "";
+    var input = document.getElementById("renameInput");
+    input.value = oldName;
+    renameOverlay.className = "overlay show";
+    try{ input.focus(); input.select(); }catch(e){}
+  }
+  function closeRename(){ renameTarget = null; renameOverlay.className = "overlay"; }
+  onTap(document.getElementById("renameSave"), function(){
+    if(!renameTarget){ closeRename(); return; }
+    var oldName = renameTarget;
+    var chk = checkName(document.getElementById("renameInput").value, oldName);
+    if(!chk.ok){ document.getElementById("rnErr").textContent = chk.msg; return; }
+    if(chk.name === oldName){ closeRename(); return; }
+    var i;
+    for(i = 0; i < STAFF.length; i++){ if(STAFF[i] === oldName) STAFF[i] = chk.name; }
+    /* Rename their saved punches too, so hours and monthly totals carry over. */
+    for(i = 0; i < punches.length; i++){ if(punches[i].name === oldName) punches[i].name = chk.name; }
+    var savedNames = saveStaff();
+    var savedPunches = savePunches();
+    closeRename();
+    render();
+    showToast("Renamed " + oldName + " to " + chk.name + " — their punches and hours moved to the new name." + ((savedNames && savedPunches) ? "" : " Warning: could not save on this tablet."));
+  });
+  onTap(document.getElementById("renameCancel"), closeRename);
+  onTap(renameOverlay, function(e){ if(e.target === renameOverlay) closeRename(); });
+
+  /* ---------- change PIN (saved on this tablet) ----------
+     Three steps on the PIN pad: current PIN, new PIN, new PIN again.
+     Only the new PIN's hash is saved; the unlock check uses it from
+     then on, and clearing the browser data restores the built-in PIN. */
+  var cpOverlay = document.getElementById("cpOverlay");
+  var cpStage = "current"; /* current -> new -> confirm */
+  var cpEntry = "";
+  var cpNewPin = "";
+  function cpDrawDots(){
+    var s = "";
+    for(var i = 0; i < 4; i++){ s += (i < cpEntry.length) ? "\u25CF" : "\u25CB"; }
+    document.getElementById("cpDots").textContent = s;
+  }
+  function cpSetStep(){
+    var t = "Step 1 of 3 — enter your current PIN.";
+    if(cpStage === "new") t = "Step 2 of 3 — enter your new 4-digit PIN.";
+    if(cpStage === "confirm") t = "Step 3 of 3 — enter the new PIN once more.";
+    document.getElementById("cpStep").textContent = t;
+  }
+  function openChangePin(){
+    cpStage = "current"; cpEntry = ""; cpNewPin = "";
+    document.getElementById("cpErr").textContent = "";
+    cpSetStep();
+    cpDrawDots();
+    cpOverlay.className = "overlay show";
+  }
+  function closeChangePin(){ cpOverlay.className = "overlay"; cpEntry = ""; cpNewPin = ""; cpStage = "current"; }
+  function cpFail(msg){
+    document.getElementById("cpErr").textContent = msg;
+    cpEntry = "";
+    setTimeout(cpDrawDots, 400);
+  }
+  function cpPress(d){
+    if(cpEntry.length >= 4) return;
+    cpEntry += d;
+    cpDrawDots();
+    if(cpEntry.length < 4) return;
+    var entry = cpEntry;
+    if(cpStage === "current"){
+      if(pinHash(entry) === effectivePinHash()){
+        cpStage = "new"; cpEntry = "";
+        document.getElementById("cpErr").textContent = "";
+        cpSetStep();
+        setTimeout(cpDrawDots, 250);
+      }else{
+        cpFail("That is not your current PIN — try again.");
+      }
+    }else if(cpStage === "new"){
+      cpNewPin = entry; cpStage = "confirm"; cpEntry = "";
+      document.getElementById("cpErr").textContent = "";
+      cpSetStep();
+      setTimeout(cpDrawDots, 250);
+    }else{
+      if(entry === cpNewPin){
+        var saved = savePinHash(pinHash(entry));
+        closeChangePin();
+        showToast(saved ? "PIN changed — use the new PIN next time you unlock." : "The new PIN could not be saved on this tablet — your old PIN still works.");
+      }else{
+        cpStage = "new"; cpNewPin = "";
+        cpSetStep();
+        cpFail("The two new PINs did not match — enter the new PIN again.");
+      }
+    }
+  }
+  onTap(document.getElementById("btnChangePin"), function(){
+    if(!unlocked){ openPin(function(){}); return; }
+    openChangePin();
+  });
+  onTap(document.getElementById("cpClear"), function(){ cpEntry = ""; cpDrawDots(); });
+  onTap(document.getElementById("cpBack"), function(){ cpEntry = cpEntry.slice(0, cpEntry.length - 1); cpDrawDots(); });
+  onTap(document.getElementById("cpCancel"), closeChangePin);
+  onTap(cpOverlay, function(e){ if(e.target === cpOverlay) closeChangePin(); });
+  (function wireCpPad(){
+    var keys = document.getElementById("cpPad").getElementsByTagName("button");
+    for(var k = 0; k < keys.length; k++){
+      (function(btn){
+        var dg = btn.getAttribute("data-digit");
+        if(dg !== null && dg !== ""){ onTap(btn, function(){ cpPress(dg); }); }
       })(keys[k]);
     }
   })();
