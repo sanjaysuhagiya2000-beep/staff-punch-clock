@@ -398,9 +398,11 @@
     .private-gate{ background:#22231e; border:1px solid #45463c; }
     .only-badge{ background:#f2efe6; color:#1c1a15; }
   }
+  /* History hidden by default Dec 17, 2026: Sanjay taps Show history (after PIN) when he needs it */
+  body.history-hidden #hoursSection, body.history-hidden #logBox{ display:none !important; }
 </style>
 </head>
-<body>
+<body class="history-hidden">
 <div class="wrap">
 
   <!-- First screen: clock + big name tiles only. Everything else is below, on scroll. -->
@@ -450,6 +452,11 @@
     <div id="monthTotalsBox"><p class="empty">No completed shifts in this month yet. Totals appear here once someone punches out.</p></div>
     <div id="monthGrandBox"></div>
     <p class="sub" style="margin:12px 0 0;">How it counts: original counting — a shift that runs past midnight counts in full on the day (and month) it started. If someone is still punched in, their finished hours are counted and the open shift is noted below their name; it is added as soon as they punch out.</p>
+  </div>
+
+  <div class="section private-section private-hidden" id="historyToggleSection">
+    <button class="btn btn-ghost" id="btnToggleHistory" type="button">Show history / daily hours</button>
+    <p class="sub" style="margin:8px 0 0;">History is hidden. Tap to see it when you need it, tap again to hide.</p>
   </div>
 
   <!-- Today totals — PIN only -->
@@ -1329,7 +1336,7 @@
       var bar = document.getElementById("privateBar");
       if(gate){ gate.className = unlocked ? "private-gate private-hidden" : "private-gate"; }
       if(bar){ bar.className = unlocked ? "private-bar show" : "private-bar"; }
-      var ids = ["monthSection","hoursSection","logSection","namesSection","storageSection"];
+      var ids = ["monthSection","historyToggleSection","hoursSection","logSection","namesSection","storageSection"];
       for(var pi = 0; pi < ids.length; pi++){
         var sec = document.getElementById(ids[pi]);
         if(!sec) continue;
@@ -1979,6 +1986,16 @@
 
   render();
 })();
+
+  (function(){
+    var btn = document.getElementById("btnToggleHistory");
+    if(!btn) return;
+    btn.onclick = function(){
+      var hidden = document.body.className.indexOf("history-hidden") !== -1;
+      document.body.className = hidden ? "" : "history-hidden";
+      btn.textContent = hidden ? "Hide history / daily hours" : "Show history / daily hours";
+    };
+  })();
 </script>
 </body>
 </html>
